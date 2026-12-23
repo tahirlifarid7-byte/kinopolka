@@ -1,0 +1,2282 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Кинополка — фильмы и оценки</title>
+  <meta name="description" content="Личная коллекция фильмов к просмотру с оценками от 1 до 10, заметками и статистикой." />
+  <meta name="theme-color" content="#11100e" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f7f4ef" media="(prefers-color-scheme: light)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Кинополка" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script>
+    try {
+      var savedTheme = localStorage.getItem('kinopolka_theme_v1');
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        document.documentElement.setAttribute('data-theme', savedTheme);
+      }
+    } catch (e) {}
+  </script>
+</head>
+<body class="min-h-screen">
+
+  <!-- SVG-фильтр для тонкого зерна киноплёнки на постерах -->
+  <svg width="0" height="0" class="absolute pointer-events-none" aria-hidden="true">
+    <defs>
+      <filter id="filmGrain">
+        <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="2" stitchTiles="stitch" />
+        <feColorMatrix type="saturate" values="0" />
+        <feComponentTransfer>
+          <feFuncA type="table" tableValues="0 0.08" />
+        </feComponentTransfer>
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Верхняя панель -->
+  <header class="sticky top-0 z-30 border-b border-[var(--border)]" style="background: color-mix(in srgb, var(--background) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+      <!-- Первая строка: логотип + краткая сводка + главная кнопка -->
+      <div class="flex items-center justify-between gap-3 py-3.5">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 btn-primary shadow-sm" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="16" rx="2.5"></rect>
+              <line x1="7" y1="4" x2="7" y2="20"></line>
+              <line x1="17" y1="4" x2="17" y2="20"></line>
+              <line x1="2" y1="12" x2="7" y2="12"></line>
+              <line x1="17" y1="12" x2="22" y2="12"></line>
+              <polygon points="10.5,9.2 14.8,12 10.5,14.8" fill="currentColor" stroke="none"></polygon>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-semibold tracking-tight leading-tight truncate">Кинополка</h1>
+            <p id="headerSummary" class="text-xs text-[var(--muted-foreground)] truncate">Личная коллекция и оценки</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="installPwaBtn"
+            type="button"
+            class="hidden items-center gap-1.5 px-3 h-9 rounded-xl surface-elevated surface-tint-hover text-xs font-medium cursor-pointer"
+            title="Установить на экран домой"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v12"></path>
+              <path d="m7 10 5 5 5-5"></path>
+              <path d="M5 20h14"></path>
+            </svg>
+            <span class="hidden sm:inline">Установить</span>
+          </button>
+          <button
+            id="themeToggleBtn"
+            type="button"
+            class="inline-flex items-center justify-center w-9 h-9 rounded-xl surface-elevated surface-tint-hover cursor-pointer"
+            aria-label="Переключить тему"
+            title="Светлая / тёмная тема"
+          >
+            <svg id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg id="themeIconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+          <button
+            id="mobileFilterToggle"
+            type="button"
+            class="sm:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl surface-elevated text-[var(--foreground)]"
+            aria-label="Поиск и фильтры"
+            aria-expanded="false"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+            </svg>
+          </button>
+          <button
+            id="addMovieBtn"
+            type="button"
+            class="btn-primary inline-flex items-center gap-1.5 px-3.5 sm:px-4 h-9 rounded-xl text-xs sm:text-sm font-medium cursor-pointer shadow-sm"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span class="hidden sm:inline">Добавить фильм</span>
+            <span class="sm:hidden">Добавить</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Вторая строка: вкладки разделов -->
+      <nav aria-label="Разделы коллекции" class="flex items-center gap-1 overflow-x-auto no-scrollbar -mx-1 px-1 pb-2.5">
+        <button data-tab="all" class="nav-tab shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium cursor-pointer transition-colors whitespace-nowrap" type="button">
+          <span>Все</span>
+          <span id="count-all" class="text-xs opacity-75 tabular-nums">0</span>
+        </button>
+        <button data-tab="planned" class="nav-tab shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium cursor-pointer transition-colors whitespace-nowrap" type="button">
+          <span>Буду смотреть</span>
+          <span id="count-planned" class="text-xs opacity-75 tabular-nums">0</span>
+        </button>
+        <button data-tab="watching" class="nav-tab shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium cursor-pointer transition-colors whitespace-nowrap" type="button">
+          <span>Смотрю</span>
+          <span id="count-watching" class="text-xs opacity-75 tabular-nums">0</span>
+        </button>
+        <button data-tab="watched" class="nav-tab shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium cursor-pointer transition-colors whitespace-nowrap" type="button">
+          <span>Посмотрел</span>
+          <span id="count-watched" class="text-xs opacity-75 tabular-nums">0</span>
+        </button>
+        <button data-tab="favorites" class="nav-tab shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium cursor-pointer transition-colors whitespace-nowrap" type="button">
+          <span>Избранное</span>
+          <span id="count-favorites" class="text-xs opacity-75 tabular-nums">0</span>
+        </button>
+        <span class="w-px h-4 bg-[var(--border)] mx-1 shrink-0" aria-hidden="true"></span>
+        <button data-tab="stats" class="nav-tab shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium cursor-pointer transition-colors whitespace-nowrap" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+            <line x1="12" y1="20" x2="12" y2="6"></line>
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+          </svg>
+          <span>Статистика</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Основной контент -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-6 pb-16">
+
+    <!-- Панель поиска, сортировки и жанров (скрывается на вкладке Статистика) -->
+    <section id="controlsSection" class="space-y-3 mb-5 hidden sm:block" aria-label="Поиск и фильтрация">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+        <!-- Поиск -->
+        <div class="relative flex-1 min-w-0">
+          <svg class="w-4 h-4 text-[var(--muted-foreground)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          </svg>
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Найти фильм, режиссёра или заметку…"
+            class="field-input w-full h-10 pl-9 pr-8 rounded-xl text-sm"
+            autocomplete="off"
+          />
+          <button
+            id="clearSearchBtn"
+            type="button"
+            class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] surface-tint-hover cursor-pointer"
+            aria-label="Очистить поиск"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Сортировка и вид -->
+        <div class="flex items-center gap-2 shrink-0">
+          <select id="sortSelect" aria-label="Сортировка" class="field-input h-10 px-3 rounded-xl text-xs sm:text-sm cursor-pointer min-w-0 flex-1 sm:flex-none">
+            <option value="addedDesc">Сначала новые</option>
+            <option value="ratingDesc">По оценке (высокие)</option>
+            <option value="ratingAsc">По оценке (низкие)</option>
+            <option value="yearDesc">По году (свежие)</option>
+            <option value="titleAsc">По названию (А–Я)</option>
+          </select>
+
+          <div class="inline-flex p-1 rounded-xl surface-elevated shrink-0" role="group" aria-label="Вид отображения">
+            <button id="viewGridBtn" type="button" class="view-btn w-8 h-8 rounded-lg inline-flex items-center justify-center cursor-pointer transition-colors" aria-label="Сетка постеров" title="Сетка постеров">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+              </svg>
+            </button>
+            <button id="viewListBtn" type="button" class="view-btn w-8 h-8 rounded-lg inline-flex items-center justify-center cursor-pointer transition-colors" aria-label="Компактный список" title="Компактный список">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="8" y1="6" x2="21" y2="6"></line>
+                <line x1="8" y1="12" x2="21" y2="12"></line>
+                <line x1="8" y1="18" x2="21" y2="18"></line>
+                <circle cx="4" cy="6" r="1" fill="currentColor" stroke="none"></circle>
+                <circle cx="4" cy="12" r="1" fill="currentColor" stroke="none"></circle>
+                <circle cx="4" cy="18" r="1" fill="currentColor" stroke="none"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Фильтры по жанрам -->
+      <div id="genreChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" role="group" aria-label="Фильтр по жанру"></div>
+    </section>
+
+    <!-- Компактная строка количества результатов / сброс фильтров -->
+    <div id="resultsBar" class="hidden flex items-center justify-between gap-3 mb-4 text-xs text-[var(--muted-foreground)]">
+      <span id="resultsCount"></span>
+      <button id="resetFiltersBtn" type="button" class="text-[var(--primary)] hover:underline cursor-pointer font-medium">
+        Сбросить фильтры
+      </button>
+    </div>
+
+    <!-- Контейнер фильмов -->
+    <section id="moviesView" aria-live="polite">
+      <div id="moviesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-5"></div>
+      <div id="moviesList" class="hidden space-y-2.5"></div>
+      <div id="emptyState" class="hidden py-16 px-6 text-center rounded-2xl surface-card"></div>
+    </section>
+
+    <!-- Вкладка статистики -->
+    <section id="statsView" class="hidden space-y-6" aria-label="Статистика просмотров"></section>
+
+  </main>
+
+  <!-- Модальное окно: Карточка фильма и оценка -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal-panel w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto bg-[var(--background)] border border-[var(--border)] rounded-t-3xl sm:rounded-2xl shadow-2xl">
+      <div id="detailContent"></div>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Добавить / Редактировать фильм -->
+  <div id="formModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="formModalTitle">
+    <div class="modal-panel w-full sm:max-w-xl max-h-[92vh] overflow-y-auto bg-[var(--background)] border border-[var(--border)] rounded-t-3xl sm:rounded-2xl shadow-2xl">
+      <form id="movieForm" class="p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+          <h2 id="formModalTitle" class="text-lg font-semibold">Добавить фильм</h2>
+          <button type="button" id="closeFormBtn" class="w-8 h-8 rounded-lg surface-tint surface-tint-hover inline-flex items-center justify-center cursor-pointer" aria-label="Закрыть">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Быстрые подсказки для нового фильма -->
+        <div id="quickSuggestionsWrap" class="space-y-1.5">
+          <p class="text-xs text-[var(--muted-foreground)]">Быстро добавить популярный фильм:</p>
+          <div id="quickSuggestions" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <input type="hidden" id="editId" value="" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-4">
+          <!-- Превью постера -->
+          <div class="flex sm:flex-col items-center sm:items-stretch gap-3">
+            <div class="w-24 sm:w-full rounded-xl overflow-hidden border border-[var(--card-border)] shrink-0 poster-frame" id="formPosterPreview"></div>
+            <div class="flex-1 sm:flex-none space-y-1.5">
+              <label class="inline-flex items-center justify-center w-full h-8 px-2.5 rounded-lg surface-elevated surface-tint-hover text-xs font-medium cursor-pointer text-center">
+                Загрузить фото
+                <input type="file" id="posterFileInput" accept="image/*" class="sr-only" />
+              </label>
+              <button type="button" id="clearCustomPosterBtn" class="hidden w-full h-7 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+                Убрать фото
+              </button>
+            </div>
+          </div>
+
+          <!-- Поля -->
+          <div class="space-y-3 min-w-0">
+            <div>
+              <label for="fieldTitle" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Название *</label>
+              <input id="fieldTitle" type="text" required placeholder="Например: Зелёная миля" class="field-input w-full h-10 px-3 rounded-xl text-sm" />
+            </div>
+            <div>
+              <label for="fieldOrigTitle" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Оригинальное название</label>
+              <input id="fieldOrigTitle" type="text" placeholder="The Green Mile" class="field-input w-full h-9 px-3 rounded-xl text-sm" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="fieldYear" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Год</label>
+                <input id="fieldYear" type="number" min="1895" max="2035" placeholder="1999" class="field-input w-full h-9 px-3 rounded-xl text-sm tabular-nums" />
+              </div>
+              <div>
+                <label for="fieldDuration" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Минут</label>
+                <input id="fieldDuration" type="number" min="1" max="999" placeholder="189" class="field-input w-full h-9 px-3 rounded-xl text-sm tabular-nums" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="fieldGenre" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Жанр</label>
+                <select id="fieldGenre" class="field-input w-full h-9 px-3 rounded-xl text-sm cursor-pointer"></select>
+              </div>
+              <div>
+                <label for="fieldDirector" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Режиссёр</label>
+                <input id="fieldDirector" type="text" placeholder="Фрэнк Дарабонт" class="field-input w-full h-9 px-3 rounded-xl text-sm" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Цветовая тема постера (если не загружено своё фото) -->
+        <div id="palettePickerWrap" class="space-y-1.5">
+          <span class="block text-xs font-medium text-[var(--muted-foreground)]">Оформление постера</span>
+          <div id="palettePicker" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Ссылка на свой постер (необязательно) -->
+        <div>
+          <label for="fieldPosterUrl" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Или ссылка на обложку (необязательно)</label>
+          <input id="fieldPosterUrl" type="url" placeholder="https://..." class="field-input w-full h-9 px-3 rounded-xl text-xs sm:text-sm" />
+        </div>
+
+        <!-- Статус -->
+        <div class="space-y-1.5">
+          <span class="block text-xs font-medium text-[var(--muted-foreground)]">Статус</span>
+          <div class="grid grid-cols-3 gap-2" id="formStatusGroup">
+            <button type="button" data-status="planned" class="form-status-btn h-9 rounded-xl text-xs sm:text-sm font-medium cursor-pointer transition-colors">Буду смотреть</button>
+            <button type="button" data-status="watching" class="form-status-btn h-9 rounded-xl text-xs sm:text-sm font-medium cursor-pointer transition-colors">Смотрю</button>
+            <button type="button" data-status="watched" class="form-status-btn h-9 rounded-xl text-xs sm:text-sm font-medium cursor-pointer transition-colors">Посмотрел</button>
+          </div>
+        </div>
+
+        <!-- Быстрая оценка (доступна для статуса "Посмотрел") -->
+        <div id="formRatingWrap" class="hidden space-y-2 p-3.5 rounded-xl surface-card">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium">Моя оценка</span>
+            <span id="formRatingLabel" class="text-xs text-[var(--muted-foreground)]">Не выбрана</span>
+          </div>
+          <div id="formRatingButtons" class="grid grid-cols-10 gap-1"></div>
+        </div>
+
+        <!-- Заметка -->
+        <div>
+          <label for="fieldNote" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Личная заметка или впечатления</label>
+          <textarea id="fieldNote" rows="2" placeholder="Почему хочется посмотреть или чем запомнился фильм…" class="field-input w-full px-3 py-2 rounded-xl text-sm resize-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
+          <button type="button" id="cancelFormBtn" class="h-10 px-4 rounded-xl surface-tint surface-tint-hover text-sm font-medium cursor-pointer">
+            Отмена
+          </button>
+          <button type="submit" id="saveFormBtn" class="btn-primary h-10 px-5 rounded-xl text-sm font-medium cursor-pointer">
+            Сохранить
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно: Быстрая оценка в один клик -->
+  <div id="quickRateModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="quickRateTitle">
+    <div class="modal-panel w-full sm:max-w-md bg-[var(--background)] border border-[var(--border)] rounded-t-3xl sm:rounded-2xl shadow-2xl p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-xs text-[var(--muted-foreground)]">Поставить оценку</p>
+          <h2 id="quickRateTitle" class="text-base font-semibold truncate"></h2>
+        </div>
+        <button type="button" id="closeQuickRateBtn" class="w-8 h-8 rounded-lg surface-tint surface-tint-hover inline-flex items-center justify-center cursor-pointer shrink-0" aria-label="Закрыть">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="text-center py-2">
+        <div id="quickRateScoreBig" class="text-4xl font-bold tabular-nums leading-none" style="color: #f59e0b;">—</div>
+        <div id="quickRateVerdict" class="text-xs text-[var(--muted-foreground)] mt-1.5 min-h-[18px]">Выберите цифру от 1 до 10</div>
+      </div>
+      <div id="quickRateButtons" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5"></div>
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+        <button type="button" id="clearQuickRateBtn" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+          Сбросить оценку
+        </button>
+        <button type="button" id="doneQuickRateBtn" class="btn-primary h-9 px-4 rounded-xl text-xs sm:text-sm font-medium cursor-pointer">
+          Готово
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Скрытый input для импорта JSON -->
+  <input type="file" id="importJsonInput" accept="application/json,.json" class="sr-only" />
+
+  <!-- Всплывающие уведомления -->
+  <div id="toastStack" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 pointer-events-none px-4 w-full max-w-sm"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'kinopolka_movies_v1';
+      const VIEW_KEY = 'kinopolka_view_v1';
+
+      const GENRES = [
+        'Драма',
+        'Фантастика',
+        'Триллер',
+        'Комедия',
+        'Анимация',
+        'Детектив',
+        'Приключения',
+        'Биография',
+        'Криминал',
+        'Мелодрама',
+        'Ужасы',
+        'Документальный'
+      ];
+
+      const STATUS_LABELS = {
+        planned: 'Буду смотреть',
+        watching: 'Смотрю',
+        watched: 'Посмотрел'
+      };
+
+      const STATUS_SHORT = {
+        planned: 'В планах',
+        watching: 'Смотрю',
+        watched: 'Посмотрел'
+      };
+
+      const RATING_WORDS = {
+        1: 'Ужасно',
+        2: 'Очень плохо',
+        3: 'Плохо',
+        4: 'Слабо',
+        5: 'Средне',
+        6: 'Неплохо',
+        7: 'Хорошо',
+        8: 'Отлично',
+        9: 'Великолепно',
+        10: 'Шедевр!'
+      };
+
+      const POSTER_PALETTES = {
+        amber: { name: 'Янтарь и ночь', bg1: '#1c140d', bg2: '#3f2814', accent: '#f59e0b', soft: '#fde68a', shape: '#b45309' },
+        fjord: { name: 'Северный фьорд', bg1: '#0d1b22', bg2: '#1f404c', accent: '#5eead4', soft: '#ccfbf1', shape: '#0f766e' },
+        terracotta: { name: 'Терракота', bg1: '#2a130e', bg2: '#7a3420', accent: '#fb923c', soft: '#ffedd5', shape: '#c2410c' },
+        emerald: { name: 'Изумруд', bg1: '#0b1e16', bg2: '#1b4735', accent: '#34d399', soft: '#d1fae5', shape: '#047857' },
+        crimson: { name: 'Бархат и бордо', bg1: '#230d12', bg2: '#5c1f2b', accent: '#fb7185', soft: '#ffe4e6', shape: '#9f1239' },
+        slate: { name: 'Сталь и золото', bg1: '#12161c', bg2: '#2d3748', accent: '#eab308', soft: '#fef9c3', shape: '#475569' }
+      };
+
+      const QUICK_IDEAS = [
+        { title: 'Зелёная миля', originalTitle: 'The Green Mile', year: 1999, duration: 189, genre: 'Драма', director: 'Фрэнк Дарабонт', palette: 'emerald' },
+        { title: 'Бойцовский клуб', originalTitle: 'Fight Club', year: 1999, duration: 139, genre: 'Триллер', director: 'Дэвид Финчер', palette: 'crimson' },
+        { title: 'Форрест Гамп', originalTitle: 'Forrest Gump', year: 1994, duration: 142, genre: 'Драма', director: 'Роберт Земекис', palette: 'amber' },
+        { title: 'Матрица', originalTitle: 'The Matrix', year: 1999, duration: 136, genre: 'Фантастика', director: 'Сёстры Вачовски', palette: 'emerald' },
+        { title: 'Ла-Ла Ленд', originalTitle: 'La La Land', year: 2016, duration: 128, genre: 'Мелодрама', director: 'Дэмьен Шазелл', palette: 'amber' },
+        { title: 'Криминальное чтиво', originalTitle: 'Pulp Fiction', year: 1994, duration: 154, genre: 'Криминал', director: 'Квентин Тарантино', palette: 'terracotta' }
+      ];
+
+      function buildDemoMovies() {
+        const now = Date.now();
+        return [
+          {
+            id: 'demo-interstellar',
+            title: 'Интерстеллар',
+            originalTitle: 'Interstellar',
+            year: 2014,
+            duration: 169,
+            genre: 'Фантастика',
+            director: 'Кристофер Нолан',
+            status: 'watched',
+            rating: 10,
+            favorite: true,
+            note: 'Невероятная музыка Циммера и масштаб. Сцена с волной и финал держат в полном напряжении.',
+            watchedDate: '2026-11-18',
+            palette: 'amber',
+            artId: 'interstellar',
+            posterUrl: '',
+            createdAt: now - 9000000
+          },
+          {
+            id: 'demo-dune2',
+            title: 'Дюна: Часть вторая',
+            originalTitle: 'Dune: Part Two',
+            year: 2024,
+            duration: 166,
+            genre: 'Фантастика',
+            director: 'Дени Вильнёв',
+            status: 'planned',
+            rating: null,
+            favorite: false,
+            note: 'Хочу посмотреть на большом экране с хорошим звуком в ближайшие выходные.',
+            watchedDate: '',
+            palette: 'terracotta',
+            artId: 'dune',
+            posterUrl: '',
+            createdAt: now - 1000000
+          },
+          {
+            id: 'demo-spirited',
+            title: 'Унесённые призраками',
+            originalTitle: 'Sen to Chihiro no Kamikakushi',
+            year: 2001,
+            duration: 125,
+            genre: 'Анимация',
+            director: 'Хаяо Миядзаки',
+            status: 'watched',
+            rating: 9,
+            favorite: true,
+            note: 'Удивительная атмосфера, каждая сцена как живая акварель. Пересматривать можно бесконечно.',
+            watchedDate: '2026-10-04',
+            palette: 'crimson',
+            artId: 'spirited',
+            posterUrl: '',
+            createdAt: now - 8000000
+          },
+          {
+            id: 'demo-parasite',
+            title: 'Паразиты',
+            originalTitle: 'Gisaengchung',
+            year: 2019,
+            duration: 132,
+            genre: 'Триллер',
+            director: 'Пон Чжун Хо',
+            status: 'watched',
+            rating: 9,
+            favorite: false,
+            note: 'Блестящий сценарий — начинается как тонкая комедия, а превращается в захватывающий триллер.',
+            watchedDate: '2026-11-02',
+            palette: 'emerald',
+            artId: 'parasite',
+            posterUrl: '',
+            createdAt: now - 7000000
+          },
+          {
+            id: 'demo-oppenheimer',
+            title: 'Оппенгеймер',
+            originalTitle: 'Oppenheimer',
+            year: 2023,
+            duration: 180,
+            genre: 'Биография',
+            director: 'Кристофер Нолан',
+            status: 'planned',
+            rating: null,
+            favorite: false,
+            note: 'Выделить целый свободный вечер — идёт три часа.',
+            watchedDate: '',
+            palette: 'terracotta',
+            artId: 'oppenheimer',
+            posterUrl: '',
+            createdAt: now - 2000000
+          },
+          {
+            id: 'demo-knives',
+            title: 'Достать ножи',
+            originalTitle: 'Knives Out',
+            year: 2019,
+            duration: 130,
+            genre: 'Детектив',
+            director: 'Райан Джонсон',
+            status: 'watching',
+            rating: null,
+            favorite: false,
+            note: 'Посмотрел половину — очень уютный, стильный и ироничный детектив!',
+            watchedDate: '',
+            palette: 'slate',
+            artId: 'knives',
+            posterUrl: '',
+            createdAt: now - 500000
+          },
+          {
+            id: 'demo-budapest',
+            title: 'Отель «Гранд Будапешт»',
+            originalTitle: 'The Grand Budapest Hotel',
+            year: 2014,
+            duration: 99,
+            genre: 'Комедия',
+            director: 'Уэс Андерсон',
+            status: 'watched',
+            rating: 8,
+            favorite: false,
+            note: 'Идеальная симметрия кадров и очаровательный юмор. Лёгкий и очень красивый фильм.',
+            watchedDate: '2026-09-14',
+            palette: 'crimson',
+            artId: 'budapest',
+            posterUrl: '',
+            createdAt: now - 6000000
+          },
+          {
+            id: 'demo-shawshank',
+            title: 'Побег из Шоушенка',
+            originalTitle: 'The Shawshank Redemption',
+            year: 1994,
+            duration: 142,
+            genre: 'Драма',
+            director: 'Фрэнк Дарабонт',
+            status: 'planned',
+            rating: null,
+            favorite: false,
+            note: 'Классика, которую давно собираюсь наконец посмотреть целиком.',
+            watchedDate: '',
+            palette: 'fjord',
+            artId: 'shawshank',
+            posterUrl: '',
+            createdAt: now - 3000000
+          },
+          {
+            id: 'demo-inception',
+            title: 'Начало',
+            originalTitle: 'Inception',
+            year: 2010,
+            duration: 148,
+            genre: 'Фантастика',
+            director: 'Кристофер Нолан',
+            status: 'watched',
+            rating: 9,
+            favorite: false,
+            note: 'Головоломка, которую интересно разбирать даже после финальных титров.',
+            watchedDate: '2026-08-29',
+            palette: 'slate',
+            artId: 'inception',
+            posterUrl: '',
+            createdAt: now - 5000000
+          },
+          {
+            id: 'demo-br2049',
+            title: 'Бегущий по лезвию 2049',
+            originalTitle: 'Blade Runner 2049',
+            year: 2017,
+            duration: 164,
+            genre: 'Фантастика',
+            director: 'Дени Вильнёв',
+            status: 'planned',
+            rating: null,
+            favorite: false,
+            note: 'Все хвалят операторскую работу Роджера Дикинса.',
+            watchedDate: '',
+            palette: 'amber',
+            artId: 'bladerunner',
+            posterUrl: '',
+            createdAt: now - 4000000
+          }
+        ];
+      }
+
+      // Состояние приложения
+      let movies = loadMovies();
+      let activeTab = 'all';
+      let activeGenre = 'all';
+      let searchQuery = '';
+      let sortBy = 'addedDesc';
+      let viewMode = 'grid';
+      try { viewMode = localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid'; } catch {}
+
+      // Временное состояние форм и модалок
+      let currentDetailId = null;
+      let detailHoverRating = 0;
+      let deleteConfirmId = null;
+      let resetDemoConfirm = false;
+
+      let quickRateMovieId = null;
+      let quickRateDraft = null;
+      let quickRateHover = 0;
+
+      let formStatus = 'planned';
+      let formRating = null;
+      let formPalette = 'amber';
+      let formUploadedPoster = '';
+
+      // Экранирование HTML
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function loadMovies() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return buildDemoMovies();
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return buildDemoMovies();
+          return parsed;
+        } catch {
+          return buildDemoMovies();
+        }
+      }
+
+      function saveMovies() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(movies));
+        } catch {
+          showToast('Не удалось сохранить — возможно, фото слишком большое', 'error');
+        }
+      }
+
+      function hashString(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return Math.abs(h);
+      }
+
+      function formatDuration(min) {
+        const m = Number(min);
+        if (!m || m <= 0) return '';
+        const h = Math.floor(m / 60);
+        const rem = m % 60;
+        if (!h) return `${rem} мин`;
+        return rem ? `${h} ч ${rem} мин` : `${h} ч`;
+      }
+
+      function formatDateRu(iso) {
+        if (!iso) return '';
+        const d = new Date(iso + (iso.length === 10 ? 'T12:00:00' : ''));
+        if (Number.isNaN(d.getTime())) return '';
+        return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+      }
+
+      function pluralFilms(n) {
+        const abs = Math.abs(n) % 100;
+        const last = abs % 10;
+        if (abs > 10 && abs < 20) return `${n} фильмов`;
+        if (last > 1 && last < 5) return `${n} фильма`;
+        if (last === 1) return `${n} фильм`;
+        return `${n} фильмов`;
+      }
+
+      // Минималистичные авторские SVG-постеры в духе Criterion / Mondo
+      function renderPosterSvg(movie) {
+        const uid = esc(movie.id || 'preview') + '-' + Math.floor(Math.random() * 10000);
+        const pal = POSTER_PALETTES[movie.palette] || POSTER_PALETTES.amber;
+        const art = movie.artId || '';
+
+        let artwork = '';
+        if (art === 'interstellar') {
+          artwork = `
+            <defs>
+              <radialGradient id="g-${uid}" cx="50%" cy="46%" r="58%">
+                <stop offset="0%" stop-color="#fff4d6" />
+                <stop offset="18%" stop-color="#f59e0b" />
+                <stop offset="48%" stop-color="#5a2e0c" />
+                <stop offset="100%" stop-color="#0b0c12" />
+              </radialGradient>
+            </defs>
+            <rect width="200" height="300" fill="url(#g-${uid})" />
+            <circle cx="38" cy="48" r="1.2" fill="#fff" opacity="0.8"/>
+            <circle cx="162" cy="64" r="1" fill="#fde68a" opacity="0.9"/>
+            <circle cx="144" cy="36" r="1.5" fill="#fff" opacity="0.65"/>
+            <circle cx="52" cy="112" r="1" fill="#fff" opacity="0.5"/>
+            <circle cx="174" cy="196" r="1.2" fill="#fff" opacity="0.7"/>
+            <circle cx="28" cy="212" r="1" fill="#fde68a" opacity="0.5"/>
+            <ellipse cx="100" cy="144" rx="88" ry="15" transform="rotate(-11 100 144)" fill="none" stroke="#fde68a" stroke-width="5" opacity="0.9"/>
+            <ellipse cx="100" cy="144" rx="94" ry="19" transform="rotate(-11 100 144)" fill="none" stroke="#f59e0b" stroke-width="2" opacity="0.5"/>
+            <circle cx="100" cy="144" r="38" fill="#070709" stroke="#fbbf24" stroke-width="2.5"/>
+            <path d="M18 158 Q100 142 182 128" fill="none" stroke="#fff7ed" stroke-width="2.8" opacity="0.95"/>
+            <rect x="0" y="252" width="200" height="48" fill="#07070a" opacity="0.65"/>
+            <path d="M0 264 L32 252 L68 260 L110 248 L152 262 L200 250 L200 300 L0 300 Z" fill="#0d0a09" opacity="0.85"/>
+          `;
+        } else if (art === 'dune') {
+          artwork = `
+            <defs>
+              <linearGradient id="g-${uid}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2a120a" />
+                <stop offset="45%" stop-color="#a8431b" />
+                <stop offset="76%" stop-color="#e88c3c" />
+                <stop offset="100%" stop-color="#45190c" />
+              </linearGradient>
+            </defs>
+            <rect width="200" height="300" fill="url(#g-${uid})" />
+            <circle cx="100" cy="116" r="54" fill="#ffedd5" opacity="0.95"/>
+            <circle cx="100" cy="116" r="58" fill="none" stroke="#fed7aa" stroke-width="1.5" opacity="0.45"/>
+            <path d="M0 176 Q58 148 118 178 T200 172 L200 300 L0 300 Z" fill="#9a3412" opacity="0.95"/>
+            <path d="M0 202 Q72 178 134 206 T200 198 L200 300 L0 300 Z" fill="#5b1e0d"/>
+            <path d="M0 236 Q66 212 146 238 T200 228 L200 300 L0 300 Z" fill="#260c06"/>
+            <rect x="96" y="182" width="3" height="10" fill="#180804"/>
+            <circle cx="97.5" cy="179" r="2.2" fill="#180804"/>
+          `;
+        } else if (art === 'spirited') {
+          artwork = `
+            <defs>
+              <linearGradient id="g-${uid}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#17253a" />
+                <stop offset="52%" stop-color="#4b2938" />
+                <stop offset="100%" stop-color="#0f1722" />
+              </linearGradient>
+            </defs>
+            <rect width="200" height="300" fill="url(#g-${uid})" />
+            <circle cx="144" cy="68" r="28" fill="#fef3c7" opacity="0.88"/>
+            <rect x="26" y="128" width="148" height="11" rx="2" fill="#9f1239"/>
+            <rect x="34" y="143" width="132" height="7" fill="#be123c"/>
+            <rect x="52" y="139" width="12" height="108" fill="#881337"/>
+            <rect x="136" y="139" width="12" height="108" fill="#881337"/>
+            <circle cx="100" cy="186" r="14" fill="#fbbf24" opacity="0.95"/>
+            <ellipse cx="100" cy="186" rx="14" ry="18" fill="#f59e0b" opacity="0.45"/>
+            <rect x="98" y="150" width="4" height="20" fill="#1f1419"/>
+            <rect x="0" y="218" width="200" height="82" fill="#0d1b2a" opacity="0.85"/>
+            <rect x="86" y="226" width="28" height="3.5" rx="1.5" fill="#fbbf24" opacity="0.7"/>
+            <rect x="78" y="238" width="44" height="3" rx="1.5" fill="#fbbf24" opacity="0.45"/>
+            <rect x="90" y="250" width="20" height="2.5" rx="1" fill="#fbbf24" opacity="0.3"/>
+          `;
+        } else if (art === 'parasite') {
+          artwork = `
+            <defs>
+              <linearGradient id="g-${uid}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0d231c" />
+                <stop offset="100%" stop-color="#08110e" />
+              </linearGradient>
+            </defs>
+            <rect width="200" height="300" fill="url(#g-${uid})" />
+            <rect x="20" y="76" width="160" height="74" fill="#16382c" stroke="#34d399" stroke-width="1" opacity="0.85"/>
+            <rect x="34" y="88" width="132" height="44" fill="#fde68a" opacity="0.92"/>
+            <line x1="78" y1="88" x2="78" y2="132" stroke="#16382c" stroke-width="3"/>
+            <line x1="126" y1="88" x2="126" y2="132" stroke="#16382c" stroke-width="3"/>
+            <line x1="0" y1="150" x2="200" y2="150" stroke="#10b981" stroke-width="2" opacity="0.7"/>
+            <rect x="0" y="150" width="200" height="150" fill="#091511"/>
+            <line x1="20" y1="186" x2="180" y2="186" stroke="#1f493b" stroke-width="3"/>
+            <line x1="36" y1="206" x2="164" y2="206" stroke="#1f493b" stroke-width="3"/>
+            <line x1="52" y1="226" x2="148" y2="226" stroke="#1f493b" stroke-width="3"/>
+            <rect x="66" y="132" width="68" height="4" fill="#06100d" opacity="0.75"/>
+          `;
+        } else if (art === 'oppenheimer') {
+          artwork = `
+            <defs>
+              <radialGradient id="g-${uid}" cx="50%" cy="48%" r="55%">
+                <stop offset="0%" stop-color="#fff7ed" />
+                <stop offset="22%" stop-color="#f97316" />
+                <stop offset="56%" stop-color="#7c2d12" />
+                <stop offset="100%" stop-color="#110b09" />
+              </radialGradient>
+            </defs>
+            <rect width="200" height="300" fill="url(#g-${uid})" />
+            <circle cx="100" cy="144" r="64" fill="none" stroke="#fdba74" stroke-width="1" opacity="0.45" stroke-dasharray="4 6"/>
+            <circle cx="100" cy="144" r="46" fill="none" stroke="#fb923c" stroke-width="1.5" opacity="0.65"/>
+            <circle cx="100" cy="144" r="26" fill="none" stroke="#fff7ed" stroke-width="1.2" opacity="0.75"/>
+            <path d="M56 176 Q100 156 144 176 L132 184 Q100 172 68 184 Z" fill="#0c0807"/>
+            <path d="M74 174 L80 144 Q100 136 120 144 L126 174 Z" fill="#0c0807"/>
+            <path d="M76 184 Q100 198 124 184 L138 300 L62 300 Z" fill="#0c0807"/>
+          `;
+        } else if (art === 'knives') {
+          artwork = `
+            <defs>
+              <linearGradient id="g-${uid}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1e242e" />
+                <stop offset="100%" stop-color="#0f1217" />
+              </linearGradient>
+            </defs>
+            <rect width="200" height="300" fill="url(#g-${uid})" />
+            <circle cx="100" cy="142" r="76" fill="#2c3340" stroke="#eab308" stroke-width="2" opacity="0.9"/>
+            <line x1="100" y1="66" x2="100" y2="218" stroke="#eab308" stroke-width="1.5" opacity="0.35"/>
+            <line x1="24" y1="142" x2="176" y2="142" stroke="#eab308" stroke-width="1.5" opacity="0.35"/>
+            <line x1="46" y1="88" x2="154" y2="196" stroke="#eab308" stroke-width="1" opacity="0.3"/>
+            <line x1="154" y1="88" x2="46" y2="196" stroke="#eab308" stroke-width="1" opacity="0.3"/>
+            <polygon points="100,82 108,162 100,170 92,162" fill="#f8fafc"/>
+            <rect x="86" y="168" width="28" height="6" rx="2" fill="#eab308"/>
+            <rect x="95" y="174" width="10" height="34" rx="3" fill="#b45309"/>
+          `;
+        } else if (art === 'budapest') {
+          artwork = `
+            <defs>
+              <linearGradient id="g-${uid}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#6b3040" />
+                <stop offset="55%" stop-color="#c97d87" />
+                <stop offset="100%" stop-color="#4e1e2b" />
+              </linearGradient>
+            </defs>
+            <rect width="200" height="300" fill="url(#g-${uid})" />
+            <rect x="24" y="114" width="152" height="122" fill="#f3c6cc"/>
+            <polygon points="20,114 48,76 152,76 180,114" fill="#6b2737"/>
+            <rect x="86" y="54" width="28" height="24" fill="#f3c6cc"/>
+            <polygon points="82,54 100,32 118,54" fill="#521d2a"/>
+            <rect x="38" y="132" width="18" height="24" rx="2" fill="#4e1e2b"/>
+            <rect x="66" y="132" width="18" height="24" rx="2" fill="#4e1e2b"/>
+            <rect x="116" y="132" width="18" height="24" rx="2" fill="#4e1e2b"/>
+            <rect x="144" y="132" width="18" height="24" rx="2" fill="#4e1e2b"/>
+            <rect x="38" y="172" width="18" height="24" rx="2" fill="#4e1e2b"/>
+            <rect x="66" y="172" width="18" height="24" rx="2" fill="#4e1e2b"/>
+            <rect x="116" y="172" width="18" height="24" rx="2" fill="#4e1e2b"/>
+            <rect x="144" y="172" width="18" height="24" rx="2" fill="#4e1e2b"/>
+            <path d="M84 236 L84 190 Q100 172 116 190 L116 236 Z" fill="#eab308" opacity="0.85"/>
+            <rect x="0" y="236" width="200" height="64" fill="#3a1620"/>
+          `;
+        } else if (art === 'shawshank') {
+          artwork = `
+            <defs>
+              <linearGradient id="g-${uid}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0d1e2b" />
+                <stop offset="60%" stop-color="#1b4559" />
+                <stop offset="100%" stop-color="#0a1620" />
+              </linearGradient>
+            </defs>
+            <rect width="200" height="300" fill="url(#g-${uid})" />
+            <polygon points="88,0 112,0 178,300 22,300" fill="#fef3c7" opacity="0.22"/>
+            <polygon points="94,0 106,0 144,300 56,300" fill="#fde68a" opacity="0.18"/>
+            <rect x="0" y="218" width="200" height="82" fill="#09131b"/>
+            <line x1="20" y1="218" x2="20" y2="300" stroke="#1e3a4c" stroke-width="5"/>
+            <line x1="180" y1="218" x2="180" y2="300" stroke="#1e3a4c" stroke-width="5"/>
+            <path d="M74 114 Q86 102 100 114 Q114 102 126 114" fill="none" stroke="#fef3c7" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M122 86 Q128 80 136 86 Q144 80 150 86" fill="none" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round" opacity="0.75"/>
+          `;
+        } else if (art === 'inception') {
+          artwork = `
+            <defs>
+              <linearGradient id="g-${uid}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#101824" />
+                <stop offset="52%" stop-color="#2c3e55" />
+                <stop offset="100%" stop-color="#0b1018" />
+              </linearGradient>
+            </defs>
+            <rect width="200" height="300" fill="url(#g-${uid})" />
+            <rect x="18" y="42" width="24" height="72" fill="#182332"/>
+            <rect x="48" y="26" width="32" height="88" fill="#111a26"/>
+            <rect x="88" y="54" width="26" height="60" fill="#1e2b3c"/>
+            <rect x="122" y="34" width="30" height="80" fill="#111a26"/>
+            <rect x="160" y="50" width="24" height="64" fill="#182332"/>
+            <rect x="18" y="186" width="24" height="86" fill="#0d141d"/>
+            <rect x="52" y="168" width="28" height="104" fill="#15202e"/>
+            <rect x="92" y="196" width="22" height="76" fill="#0d141d"/>
+            <rect x="122" y="176" width="32" height="96" fill="#15202e"/>
+            <rect x="162" y="192" width="22" height="80" fill="#0d141d"/>
+            <line x1="0" y1="148" x2="200" y2="148" stroke="#f59e0b" stroke-width="2" opacity="0.85"/>
+            <polygon points="100,126 112,148 88,148" fill="#fde68a" opacity="0.9"/>
+            <rect x="98.5" y="114" width="3" height="14" fill="#fde68a"/>
+          `;
+        } else if (art === 'bladerunner') {
+          artwork = `
+            <defs>
+              <linearGradient id="g-${uid}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#c2591a" />
+                <stop offset="56%" stop-color="#f09841" />
+                <stop offset="100%" stop-color="#522108" />
+              </linearGradient>
+            </defs>
+            <rect width="200" height="300" fill="url(#g-${uid})" />
+            <rect x="34" y="88" width="38" height="148" fill="#7c2d12" opacity="0.45"/>
+            <rect x="126" y="70" width="44" height="166" fill="#7c2d12" opacity="0.38"/>
+            <rect x="84" y="120" width="32" height="116" fill="#431407" opacity="0.6"/>
+            <ellipse cx="100" cy="238" rx="92" ry="18" fill="#2a0d04" opacity="0.8"/>
+            <rect x="96" y="206" width="8" height="28" rx="2" fill="#170702"/>
+            <circle cx="100" cy="202" r="4" fill="#170702"/>
+          `;
+        } else {
+          // Генеративный художественный постер для фильмов, добавленных пользователем
+          const h = hashString((movie.title || 'film') + (movie.genre || ''));
+          const variant = h % 3;
+          const letter = esc((movie.title || 'К').trim().charAt(0).toUpperCase());
+          const cx = 60 + (h % 80);
+          const cy = 96 + (h % 56);
+          artwork = `
+            <defs>
+              <linearGradient id="g-${uid}" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="${pal.bg1}" />
+                <stop offset="65%" stop-color="${pal.bg2}" />
+                <stop offset="100%" stop-color="${pal.bg1}" />
+              </linearGradient>
+            </defs>
+            <rect width="200" height="300" fill="url(#g-${uid})" />
+            ${variant === 0 ? `
+              <circle cx="${cx}" cy="${cy}" r="66" fill="${pal.accent}" opacity="0.22"/>
+              <circle cx="${cx}" cy="${cy}" r="42" fill="${pal.accent}" opacity="0.34"/>
+              <circle cx="${cx}" cy="${cy}" r="48" fill="none" stroke="${pal.soft}" stroke-width="1" opacity="0.45"/>
+            ` : variant === 1 ? `
+              <polygon points="0,220 100,82 200,220 200,300 0,300" fill="${pal.shape}" opacity="0.48"/>
+              <circle cx="100" cy="112" r="36" fill="${pal.accent}" opacity="0.72"/>
+              <line x1="24" y1="220" x2="176" y2="220" stroke="${pal.soft}" stroke-width="1" opacity="0.5"/>
+            ` : `
+              <rect x="26" y="40" width="148" height="220" fill="none" stroke="${pal.soft}" stroke-width="1.2" opacity="0.32"/>
+              <circle cx="100" cy="136" r="52" fill="${pal.shape}" opacity="0.52"/>
+              <path d="M26 206 Q100 162 174 206 L174 260 L26 260 Z" fill="${pal.accent}" opacity="0.28"/>
+            `}
+            <text x="100" y="160" text-anchor="middle" dominant-baseline="middle" font-family="Georgia, serif" font-size="82" font-weight="600" fill="${pal.soft}" opacity="0.88">${letter}</text>
+            <line x1="76" y1="214" x2="124" y2="214" stroke="${pal.accent}" stroke-width="2" opacity="0.85"/>
+          `;
+        }
+
+        const yearLabel = movie.year ? `<text x="16" y="280" font-size="12" fill="#f5efe6" opacity="0.65" letter-spacing="1.5">${esc(movie.year)}</text>` : '';
+        return `<svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" class="poster-art" role="img" aria-label="Постер: ${esc(movie.title)}">${artwork}<rect width="200" height="300" filter="url(#filmGrain)" opacity="0.55" pointer-events="none"/>${yearLabel}</svg>`;
+      }
+
+      function renderPosterMarkup(movie) {
+        const customUrl = (movie.posterUrl || '').trim();
+        if (customUrl) {
+          return `<img src="${esc(customUrl)}" alt="Постер: ${esc(movie.title)}" class="poster-art" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" /><div class="hidden w-full h-full">${renderPosterSvg(movie)}</div>`;
+        }
+        return renderPosterSvg(movie);
+      }
+
+      // Фильтрация и сортировка
+      function getFilteredMovies() {
+        const q = searchQuery.trim().toLowerCase();
+        return movies
+          .filter(m => {
+            if (activeTab === 'planned' && m.status !== 'planned') return false;
+            if (activeTab === 'watching' && m.status !== 'watching') return false;
+            if (activeTab === 'watched' && m.status !== 'watched') return false;
+            if (activeTab === 'favorites' && !m.favorite) return false;
+            if (activeGenre !== 'all' && m.genre !== activeGenre) return false;
+            if (q) {
+              const haystack = `${m.title} ${m.originalTitle || ''} ${m.director || ''} ${m.genre || ''} ${m.note || ''} ${m.year || ''}`.toLowerCase();
+              if (!haystack.includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => {
+            switch (sortBy) {
+              case 'ratingDesc': {
+                const ra = a.rating ?? -1;
+                const rb = b.rating ?? -1;
+                if (rb !== ra) return rb - ra;
+                return (b.createdAt || 0) - (a.createdAt || 0);
+              }
+              case 'ratingAsc': {
+                const ra = a.rating ?? 99;
+                const rb = b.rating ?? 99;
+                if (ra !== rb) return ra - rb;
+                return (b.createdAt || 0) - (a.createdAt || 0);
+              }
+              case 'yearDesc':
+                return (Number(b.year) || 0) - (Number(a.year) || 0);
+              case 'titleAsc':
+                return (a.title || '').localeCompare(b.title || '', 'ru');
+              case 'addedDesc':
+              default:
+                return (b.createdAt || 0) - (a.createdAt || 0);
+            }
+          });
+      }
+
+      // Уведомления
+      function showToast(text, kind = 'info') {
+        const stack = document.getElementById('toastStack');
+        const el = document.createElement('div');
+        const colorStyle = kind === 'error'
+          ? 'border-color: var(--error);'
+          : kind === 'success'
+            ? 'border-color: var(--success);'
+            : 'border-color: var(--border);';
+        el.className = 'pointer-events-auto px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium shadow-xl border bg-[var(--content)] text-[var(--foreground)] modal-panel';
+        el.style.cssText = colorStyle;
+        el.textContent = text;
+        stack.appendChild(el);
+        setTimeout(() => {
+          el.style.transition = 'opacity 220ms ease, transform 220ms ease';
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          setTimeout(() => el.remove(), 240);
+        }, 2400);
+      }
+
+      // Обновление счётчиков и шапки
+      function renderHeaderAndTabs() {
+        const total = movies.length;
+        const planned = movies.filter(m => m.status === 'planned').length;
+        const watching = movies.filter(m => m.status === 'watching').length;
+        const watched = movies.filter(m => m.status === 'watched').length;
+        const favorites = movies.filter(m => m.favorite).length;
+        const rated = movies.filter(m => typeof m.rating === 'number' && m.rating > 0);
+        const avg = rated.length ? (rated.reduce((s, m) => s + m.rating, 0) / rated.length).toFixed(1) : null;
+
+        document.getElementById('count-all').textContent = total;
+        document.getElementById('count-planned').textContent = planned;
+        document.getElementById('count-watching').textContent = watching;
+        document.getElementById('count-watched').textContent = watched;
+        document.getElementById('count-favorites').textContent = favorites;
+
+        const summary = avg
+          ? `${pluralFilms(total)} · просмотрено ${watched} · ср. оценка ★ ${avg}`
+          : `${pluralFilms(total)} · к просмотру ${planned}`;
+        document.getElementById('headerSummary').textContent = summary;
+
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const isActive = btn.dataset.tab === activeTab;
+          btn.classList.toggle('primary-soft', isActive);
+          btn.classList.toggle('text-[var(--muted-foreground)]', !isActive);
+          btn.classList.toggle('surface-tint-hover', !isActive);
+          btn.setAttribute('aria-current', isActive ? 'page' : 'false');
+        });
+
+        const gridBtn = document.getElementById('viewGridBtn');
+        const listBtn = document.getElementById('viewListBtn');
+        gridBtn.className = `view-btn w-8 h-8 rounded-lg inline-flex items-center justify-center cursor-pointer transition-colors ${viewMode === 'grid' ? 'bg-[var(--background)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'}`;
+        listBtn.className = `view-btn w-8 h-8 rounded-lg inline-flex items-center justify-center cursor-pointer transition-colors ${viewMode === 'list' ? 'bg-[var(--background)] text-[var(--foreground)] shadow-sm' : 'text-[var(--muted-foreground)]'}`;
+      }
+
+      // Рендер жанровых фильтров
+      function renderGenreChips() {
+        const presentGenres = Array.from(new Set(movies.map(m => m.genre).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ru'));
+        const wrap = document.getElementById('genreChips');
+        const chips = [{ key: 'all', label: 'Все жанры' }, ...presentGenres.map(g => ({ key: g, label: g }))];
+        wrap.innerHTML = chips.map(c => {
+          const active = activeGenre === c.key;
+          return `<button type="button" data-genre="${esc(c.key)}" class="genre-chip shrink-0 px-3 py-1 rounded-full text-xs font-medium cursor-pointer transition-colors border ${
+            active
+              ? 'primary-soft'
+              : 'border-[var(--border)] text-[var(--muted-foreground)] surface-tint-hover'
+          }">${esc(c.label)}</button>`;
+        }).join('');
+      }
+
+      // Главный рендер
+      function render() {
+        renderHeaderAndTabs();
+        renderGenreChips();
+
+        const isStats = activeTab === 'stats';
+        const controls = document.getElementById('controlsSection');
+        const moviesView = document.getElementById('moviesView');
+        const statsView = document.getElementById('statsView');
+        const resultsBar = document.getElementById('resultsBar');
+
+        if (isStats) {
+          controls.classList.add('!hidden');
+          moviesView.classList.add('hidden');
+          resultsBar.classList.add('hidden');
+          statsView.classList.remove('hidden');
+          renderStats();
+          return;
+        }
+
+        controls.classList.remove('!hidden');
+        moviesView.classList.remove('hidden');
+        statsView.classList.add('hidden');
+
+        const filtered = getFilteredMovies();
+        const hasFilters = activeGenre !== 'all' || searchQuery.trim().length > 0;
+        resultsBar.classList.toggle('hidden', !hasFilters);
+        if (hasFilters) {
+          document.getElementById('resultsCount').textContent = `Найдено: ${pluralFilms(filtered.length)}`;
+        }
+
+        const gridEl = document.getElementById('moviesGrid');
+        const listEl = document.getElementById('moviesList');
+        const emptyEl = document.getElementById('emptyState');
+
+        if (filtered.length === 0) {
+          gridEl.classList.add('hidden');
+          listEl.classList.add('hidden');
+          emptyEl.classList.remove('hidden');
+          renderEmptyState(emptyEl, hasFilters);
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+        if (viewMode === 'grid') {
+          gridEl.classList.remove('hidden');
+          listEl.classList.add('hidden');
+          gridEl.innerHTML = filtered.map((m, idx) => renderMovieCard(m, idx)).join('');
+        } else {
+          gridEl.classList.add('hidden');
+          listEl.classList.remove('hidden');
+          listEl.innerHTML = filtered.map((m, idx) => renderMovieRow(m, idx)).join('');
+        }
+      }
+
+      function renderMovieCard(m, idx) {
+        const delay = Math.min(idx * 35, 280);
+        const statusPillClass = m.status === 'watched' ? 'glass-pill-green' : m.status === 'watching' ? 'glass-pill-amber' : 'glass-pill';
+        const statusText = m.status === 'watched' ? '✓ Посмотрел' : STATUS_SHORT[m.status];
+
+        return `
+          <article class="movie-card card-enter rounded-2xl surface-card overflow-hidden flex flex-col" style="animation-delay:${delay}ms">
+            <div class="poster-frame cursor-pointer" data-open="${esc(m.id)}">
+              ${renderPosterMarkup(m)}
+              <div class="poster-scrim absolute inset-0 pointer-events-none"></div>
+
+              <!-- Верхние бейджи на постере -->
+              <div class="absolute top-2.5 left-2.5 right-2.5 flex items-start justify-between gap-1.5">
+                <span class="${statusPillClass} px-2 py-0.5 rounded-full text-xs font-medium leading-tight">
+                  ${esc(statusText)}
+                </span>
+                ${m.rating ? `
+                  <button type="button" data-quick-rate="${esc(m.id)}" title="Изменить оценку" class="glass-pill-gold px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums inline-flex items-center gap-1 cursor-pointer">
+                    <span aria-hidden="true">★</span>${m.rating}
+                  </button>
+                ` : ''}
+              </div>
+
+              <!-- Избранное внизу справа на постере -->
+              <button
+                type="button"
+                data-fav="${esc(m.id)}"
+                aria-label="${m.favorite ? 'Убрать из избранного' : 'В избранное'}"
+                title="${m.favorite ? 'В избранном' : 'Добавить в избранное'}"
+                class="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full glass-pill inline-flex items-center justify-center cursor-pointer transition-transform hover:scale-110"
+                style="${m.favorite ? 'color:#fb7185;' : ''}"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="${m.favorite ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+                  <path d="M12 20.5s-7-4.4-9.2-8.5C1.2 8.9 3.1 5 6.8 5c2.1 0 3.6 1.1 5.2 2.9C13.6 6.1 15.1 5 17.2 5c3.7 0 5.6 3.9 4 7-2.2 4.1-9.2 8.5-9.2 8.5z"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Описание и быстрые действия -->
+            <div class="p-3 flex flex-col flex-1 gap-2">
+              <div class="cursor-pointer min-w-0" data-open="${esc(m.id)}">
+                <h3 class="text-sm font-semibold leading-snug line-clamp-1">${esc(m.title)}</h3>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5 line-clamp-1">
+                  ${[m.year, m.genre].filter(Boolean).map(esc).join(' · ') || 'Фильм'}
+                </p>
+              </div>
+
+              <div class="mt-auto pt-1 flex items-center gap-1.5">
+                ${m.status === 'watched' ? `
+                  <button
+                    type="button"
+                    data-quick-rate="${esc(m.id)}"
+                    class="flex-1 h-8 px-2.5 rounded-lg text-xs font-medium cursor-pointer transition-colors inline-flex items-center justify-center gap-1 ${
+                      m.rating ? 'surface-tint surface-tint-hover text-[var(--foreground)]' : 'warning-soft hover:opacity-90'
+                    }"
+                  >
+                    <span aria-hidden="true">★</span>
+                    <span>${m.rating ? `${m.rating}/10` : 'Оценить'}</span>
+                  </button>
+                ` : `
+                  <button
+                    type="button"
+                    data-mark-watched="${esc(m.id)}"
+                    class="flex-1 h-8 px-2.5 rounded-lg text-xs font-medium surface-tint surface-tint-hover cursor-pointer transition-colors inline-flex items-center justify-center gap-1"
+                  >
+                    <span>✓</span>
+                    <span>Посмотрел</span>
+                  </button>
+                `}
+                <button
+                  type="button"
+                  data-open="${esc(m.id)}"
+                  aria-label="Открыть подробности"
+                  title="Подробнее и заметка"
+                  class="w-8 h-8 rounded-lg surface-tint surface-tint-hover inline-flex items-center justify-center shrink-0 cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+                    <circle cx="6" cy="12" r="1.5" fill="currentColor"></circle>
+                    <circle cx="18" cy="12" r="1.5" fill="currentColor"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      function renderMovieRow(m, idx) {
+        const delay = Math.min(idx * 25, 220);
+        const statusColor = m.status === 'watched' ? 'success-soft' : m.status === 'watching' ? 'warning-soft' : 'surface-tint text-[var(--muted-foreground)]';
+        return `
+          <article class="card-enter rounded-2xl surface-card p-3 flex items-center gap-3.5 transition-colors hover:border-[var(--primary)]" style="animation-delay:${delay}ms">
+            <div class="w-12 sm:w-14 rounded-lg overflow-hidden shrink-0 poster-frame cursor-pointer" data-open="${esc(m.id)}">
+              ${renderPosterMarkup(m)}
+            </div>
+
+            <div class="flex-1 min-w-0 cursor-pointer" data-open="${esc(m.id)}">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-sm sm:text-base font-semibold truncate">${esc(m.title)}</h3>
+                ${m.favorite ? `<span class="text-xs" style="color:#fb7185;" title="В избранном">♥</span>` : ''}
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5 line-clamp-1">
+                ${[m.year, m.genre, m.director, formatDuration(m.duration)].filter(Boolean).map(esc).join(' · ')}
+              </p>
+              ${m.note ? `<p class="text-xs text-[var(--muted-foreground)] mt-1 line-clamp-1 italic">«${esc(m.note)}»</p>` : ''}
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="hidden md:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${statusColor}">
+                ${esc(STATUS_LABELS[m.status])}
+              </span>
+
+              <button
+                type="button"
+                data-quick-rate="${esc(m.id)}"
+                class="h-9 px-3 rounded-xl text-xs font-semibold tabular-nums cursor-pointer inline-flex items-center gap-1 transition-colors ${
+                  m.rating ? 'warning-soft' : 'surface-tint surface-tint-hover text-[var(--muted-foreground)]'
+                }"
+                title="Поставить или изменить оценку"
+              >
+                <span aria-hidden="true">★</span>
+                <span>${m.rating ? `${m.rating}/10` : 'Оценить'}</span>
+              </button>
+
+              ${m.status !== 'watched' ? `
+                <button
+                  type="button"
+                  data-mark-watched="${esc(m.id)}"
+                  class="hidden sm:inline-flex h-9 px-3 rounded-xl text-xs font-medium surface-tint surface-tint-hover cursor-pointer items-center gap-1"
+                  title="Отметить как просмотренный"
+                >
+                  ✓ Готово
+                </button>
+              ` : ''}
+            </div>
+          </article>
+        `;
+      }
+
+      function renderEmptyState(el, hasFilters) {
+        if (hasFilters) {
+          el.innerHTML = `
+            <div class="text-3xl mb-2 opacity-60">🔍</div>
+            <h3 class="text-base font-semibold">Ничего не нашлось</h3>
+            <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1 max-w-sm mx-auto">Попробуйте изменить запрос или сбросить выбранный жанр.</p>
+            <button type="button" id="emptyResetBtn" class="mt-4 btn-primary h-9 px-4 rounded-xl text-xs sm:text-sm font-medium cursor-pointer">Показать все фильмы</button>
+          `;
+          el.querySelector('#emptyResetBtn').addEventListener('click', resetFilters);
+          return;
+        }
+        const tabMsgs = {
+          planned: ['Список к просмотру пуст', 'Добавляйте сюда фильмы, которые хотите посмотреть позже.'],
+          watching: ['Сейчас ничего не смотрите', 'Откройте любой фильм и переключите статус на «Смотрю».'],
+          watched: ['Пока нет просмотренных фильмов', 'Отмечайте фильмы кнопкой «Посмотрел» и ставьте им оценки.'],
+          favorites: ['В избранном пока пусто', 'Нажмите сердечко на постере любимого фильма, чтобы он оказался здесь.'],
+          all: ['Ваша кинополка пока пуста', 'Добавьте первый фильм, который хотите посмотреть или оценить.']
+        };
+        const [title, desc] = tabMsgs[activeTab] || tabMsgs.all;
+        el.innerHTML = `
+          <div class="w-12 h-12 rounded-2xl primary-soft mx-auto flex items-center justify-center mb-3">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <rect x="2" y="4" width="20" height="16" rx="2.5"></rect>
+              <polygon points="10.5,9.2 14.8,12 10.5,14.8" fill="currentColor" stroke="none"></polygon>
+            </svg>
+          </div>
+          <h3 class="text-base font-semibold">${esc(title)}</h3>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1 max-w-sm mx-auto">${esc(desc)}</p>
+          <button type="button" id="emptyAddBtn" class="mt-4 btn-primary h-9 px-4 rounded-xl text-xs sm:text-sm font-medium cursor-pointer">+ Добавить фильм</button>
+        `;
+        el.querySelector('#emptyAddBtn').addEventListener('click', () => openFormModal());
+      }
+
+      // Вкладка статистики
+      function renderStats() {
+        const el = document.getElementById('statsView');
+        const total = movies.length;
+        const watched = movies.filter(m => m.status === 'watched');
+        const planned = movies.filter(m => m.status === 'planned');
+        const watching = movies.filter(m => m.status === 'watching');
+        const rated = movies.filter(m => typeof m.rating === 'number' && m.rating > 0);
+        const avg = rated.length ? (rated.reduce((s, m) => s + m.rating, 0) / rated.length).toFixed(1) : '—';
+        const totalMinutes = watched.reduce((s, m) => s + (Number(m.duration) || 0), 0);
+        const totalHours = (totalMinutes / 60).toFixed(totalMinutes >= 600 ? 0 : 1);
+
+        // Распределение оценок 1-10
+        const buckets = Array.from({ length: 10 }, (_, i) => ({ score: i + 1, count: 0 }));
+        rated.forEach(m => {
+          const idx = Math.min(10, Math.max(1, Math.round(m.rating))) - 1;
+          buckets[idx].count += 1;
+        });
+        const maxBucket = Math.max(1, ...buckets.map(b => b.count));
+
+        // Жанры
+        const genreCounts = {};
+        movies.forEach(m => {
+          const g = m.genre || 'Без жанра';
+          genreCounts[g] = (genreCounts[g] || 0) + 1;
+        });
+        const topGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+        const maxGenre = Math.max(1, ...topGenres.map(([, c]) => c));
+
+        // Любимые высоко оценённые
+        const topRated = [...rated].sort((a, b) => b.rating - a.rating || (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0)).slice(0, 5);
+
+        el.innerHTML = `
+          <!-- Ключевые показатели -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            <div class="rounded-2xl surface-card p-4">
+              <p class="text-xs text-[var(--muted-foreground)]">Всего на полке</p>
+              <p class="text-2xl sm:text-3xl font-bold tabular-nums mt-1">${total}</p>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${watching.length ? `смотрю сейчас: ${watching.length}` : `в планах: ${planned.length}`}</p>
+            </div>
+            <div class="rounded-2xl surface-card p-4">
+              <p class="text-xs text-[var(--muted-foreground)]">Посмотрено</p>
+              <p class="text-2xl sm:text-3xl font-bold tabular-nums mt-1" style="color: var(--success);">${watched.length}</p>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${total ? Math.round((watched.length / total) * 100) : 0}% от коллекции</p>
+            </div>
+            <div class="rounded-2xl surface-card p-4">
+              <p class="text-xs text-[var(--muted-foreground)]">Средняя оценка</p>
+              <p class="text-2xl sm:text-3xl font-bold tabular-nums mt-1" style="color: #f59e0b;">${avg}</p>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">оценено: ${rated.length}</p>
+            </div>
+            <div class="rounded-2xl surface-card p-4">
+              <p class="text-xs text-[var(--muted-foreground)]">Время у экрана</p>
+              <p class="text-2xl sm:text-3xl font-bold tabular-nums mt-1">${totalHours} ч</p>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">из просмотренного</p>
+            </div>
+          </div>
+
+          <!-- Графики -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Распределение оценок -->
+            <div class="rounded-2xl surface-card p-5 space-y-4">
+              <div class="flex items-baseline justify-between gap-2">
+                <h2 class="text-base font-semibold">Мои оценки</h2>
+                <span class="text-xs text-[var(--muted-foreground)]">шкала 1–10</span>
+              </div>
+              ${rated.length === 0 ? `
+                <p class="text-sm text-[var(--muted-foreground)] py-8 text-center">Поставьте первую оценку любому фильму — здесь появится график.</p>
+              ` : `
+                <div class="grid grid-cols-10 gap-1.5 sm:gap-2 items-end h-40 pt-4">
+                  ${buckets.map(b => {
+                    const pct = b.count ? Math.max(12, Math.round((b.count / maxBucket) * 100)) : 4;
+                    return `
+                      <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+                        <span class="text-xs tabular-nums text-[var(--muted-foreground)] ${b.count ? '' : 'opacity-0'}">${b.count}</span>
+                        <div class="w-full rounded-t-md transition-all duration-300" style="height:${pct}%; background:${b.count ? '#f59e0b' : 'color-mix(in srgb, var(--foreground) 10%, transparent)'};" title="Оценка ${b.score}: ${pluralFilms(b.count)}"></div>
+                        <span class="text-xs font-medium tabular-nums text-[var(--muted-foreground)]">${b.score}</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+
+            <!-- Любимые жанры -->
+            <div class="rounded-2xl surface-card p-5 space-y-4">
+              <div class="flex items-baseline justify-between gap-2">
+                <h2 class="text-base font-semibold">Любимые жанры</h2>
+                <span class="text-xs text-[var(--muted-foreground)]">по всей коллекции</span>
+              </div>
+              ${topGenres.length === 0 ? `
+                <p class="text-sm text-[var(--muted-foreground)] py-8 text-center">Добавьте фильмы, чтобы увидеть статистику по жанрам.</p>
+              ` : `
+                <div class="space-y-3">
+                  ${topGenres.map(([genre, count]) => `
+                    <div class="space-y-1">
+                      <div class="flex items-center justify-between text-xs">
+                        <span class="font-medium">${esc(genre)}</span>
+                        <span class="text-[var(--muted-foreground)] tabular-nums">${pluralFilms(count)}</span>
+                      </div>
+                      <div class="h-2 rounded-full overflow-hidden surface-tint">
+                        <div class="h-full rounded-full transition-all duration-300" style="width:${Math.round((count / maxGenre) * 100)}%; background: var(--primary);"></div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+
+          <!-- Топ фильмов -->
+          ${topRated.length ? `
+            <div class="rounded-2xl surface-card p-5 space-y-4">
+              <h2 class="text-base font-semibold">Лучшие по моим оценкам</h2>
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                ${topRated.map(m => `
+                  <button type="button" data-open="${esc(m.id)}" class="text-left group cursor-pointer space-y-1.5 min-w-0">
+                    <div class="poster-frame rounded-xl border border-[var(--card-border)]">
+                      ${renderPosterMarkup(m)}
+                      <span class="glass-pill-gold absolute top-2 right-2 px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums">★ ${m.rating}</span>
+                    </div>
+                    <p class="text-xs font-semibold truncate group-hover:text-[var(--primary)] transition-colors">${esc(m.title)}</p>
+                    <p class="text-xs text-[var(--muted-foreground)] truncate">${esc(m.year || '')}</p>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Резервное копирование -->
+          <div class="rounded-2xl surface-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-sm font-semibold">Ваши данные сохраняются автоматически</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Список хранится прямо в браузере. При желании можно сохранить резервную копию в файл.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" id="exportJsonBtn" class="h-9 px-3.5 rounded-xl surface-elevated surface-tint-hover text-xs font-medium cursor-pointer">
+                Скачать копию
+              </button>
+              <button type="button" id="importJsonBtn" class="h-9 px-3.5 rounded-xl surface-elevated surface-tint-hover text-xs font-medium cursor-pointer">
+                Загрузить файл
+              </button>
+              <button type="button" id="resetDemoBtn" class="h-9 px-3.5 rounded-xl text-xs font-medium cursor-pointer border ${resetDemoConfirm ? 'border-[var(--error)] text-[var(--error)]' : 'border-[var(--border)] text-[var(--muted-foreground)] surface-tint-hover'}">
+                ${resetDemoConfirm ? 'Точно вернуть примеры?' : 'Вернуть примеры'}
+              </button>
+            </div>
+          </div>
+        `;
+
+        el.querySelector('#exportJsonBtn').addEventListener('click', exportCollection);
+        el.querySelector('#importJsonBtn').addEventListener('click', () => document.getElementById('importJsonInput').click());
+        el.querySelector('#resetDemoBtn').addEventListener('click', () => {
+          if (!resetDemoConfirm) {
+            resetDemoConfirm = true;
+            renderStats();
+            setTimeout(() => { resetDemoConfirm = false; if (activeTab === 'stats') renderStats(); }, 4500);
+            return;
+          }
+          resetDemoConfirm = false;
+          movies = buildDemoMovies();
+          saveMovies();
+          showToast('Восстановлен стартовый список фильмов', 'success');
+          render();
+        });
+      }
+
+      // Модальное окно деталей и оценки
+      function openDetailModal(id) {
+        const m = movies.find(x => x.id === id);
+        if (!m) return;
+        currentDetailId = id;
+        detailHoverRating = 0;
+        deleteConfirmId = null;
+        renderDetailModal();
+        document.getElementById('detailModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeDetailModal() {
+        document.getElementById('detailModal').classList.add('hidden');
+        currentDetailId = null;
+        deleteConfirmId = null;
+        document.body.style.overflow = '';
+      }
+
+      function renderDetailModal() {
+        const m = movies.find(x => x.id === currentDetailId);
+        if (!m) return closeDetailModal();
+        const activeScore = detailHoverRating || m.rating || 0;
+        const verdictText = activeScore ? `${activeScore}/10 — ${RATING_WORDS[activeScore]}` : 'Нажмите на число, чтобы оценить';
+
+        const container = document.getElementById('detailContent');
+        container.innerHTML = `
+          <div class="relative p-5 sm:p-6 space-y-5">
+            <!-- Кнопка закрыть -->
+            <button type="button" id="detailCloseBtn" class="absolute top-4 right-4 w-8 h-8 rounded-lg surface-tint surface-tint-hover inline-flex items-center justify-center cursor-pointer z-10" aria-label="Закрыть">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+
+            <!-- Верхняя шапка с постером -->
+            <div class="flex flex-col sm:flex-row gap-4 sm:gap-5 pr-8">
+              <div class="w-28 sm:w-36 rounded-xl overflow-hidden border border-[var(--card-border)] shrink-0 poster-frame mx-auto sm:mx-0 shadow-md">
+                ${renderPosterMarkup(m)}
+              </div>
+              <div class="flex-1 min-w-0 flex flex-col justify-center text-center sm:text-left">
+                <h2 id="detailTitle" class="text-xl sm:text-2xl font-bold leading-tight">${esc(m.title)}</h2>
+                ${m.originalTitle ? `<p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">${esc(m.originalTitle)}</p>` : ''}
+                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-3 text-xs text-[var(--muted-foreground)]">
+                  ${m.year ? `<span class="px-2 py-0.5 rounded-md surface-tint tabular-nums">${esc(m.year)}</span>` : ''}
+                  ${m.genre ? `<span class="px-2 py-0.5 rounded-md surface-tint">${esc(m.genre)}</span>` : ''}
+                  ${m.duration ? `<span class="px-2 py-0.5 rounded-md surface-tint tabular-nums">${esc(formatDuration(m.duration))}</span>` : ''}
+                </div>
+                ${m.director ? `<p class="text-xs text-[var(--muted-foreground)] mt-2.5">Режиссёр: <span class="text-[var(--foreground)] font-medium">${esc(m.director)}</span></p>` : ''}
+                ${m.watchedDate && m.status === 'watched' ? `<p class="text-xs text-[var(--muted-foreground)] mt-1">Просмотрено: ${esc(formatDateRu(m.watchedDate))}</p>` : ''}
+
+                <div class="flex items-center justify-center sm:justify-start gap-2 mt-4">
+                  <button type="button" id="detailFavBtn" style="${m.favorite ? 'border-color: rgba(251,113,133,0.45); color: #fb7185;' : ''}" class="h-8 px-3 rounded-lg text-xs font-medium cursor-pointer inline-flex items-center gap-1.5 border transition-colors ${
+                    m.favorite ? '' : 'border-[var(--border)] text-[var(--muted-foreground)] surface-tint-hover'
+                  }">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="${m.favorite ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                      <path d="M12 20.5s-7-4.4-9.2-8.5C1.2 8.9 3.1 5 6.8 5c2.1 0 3.6 1.1 5.2 2.9C13.6 6.1 15.1 5 17.2 5c3.7 0 5.6 3.9 4 7-2.2 4.1-9.2 8.5-9.2 8.5z"/>
+                    </svg>
+                    ${m.favorite ? 'В избранном' : 'В избранное'}
+                  </button>
+                  <button type="button" id="detailEditBtn" class="h-8 px-3 rounded-lg text-xs font-medium cursor-pointer border border-[var(--border)] text-[var(--muted-foreground)] surface-tint-hover">
+                    Изменить
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Статус просмотра -->
+            <div class="space-y-2">
+              <span class="block text-xs font-medium text-[var(--muted-foreground)]">Статус</span>
+              <div class="grid grid-cols-3 gap-2">
+                ${['planned', 'watching', 'watched'].map(st => `
+                  <button type="button" data-detail-status="${st}" class="h-10 rounded-xl text-xs sm:text-sm font-medium cursor-pointer transition-colors border ${
+                    m.status === st
+                      ? 'primary-soft font-semibold'
+                      : 'border-[var(--border)] text-[var(--muted-foreground)] surface-tint-hover'
+                  }">${STATUS_LABELS[st]}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Оценка 1–10 -->
+            <div class="rounded-2xl surface-card p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-semibold">Моя оценка</span>
+                <span id="detailRatingCaption" class="text-xs font-medium ${activeScore ? '' : 'text-[var(--muted-foreground)]'}" style="${activeScore ? 'color:#f59e0b;' : ''}">${esc(verdictText)}</span>
+              </div>
+              <div id="detailRatingRow" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5">
+                ${Array.from({ length: 10 }, (_, i) => {
+                  const val = i + 1;
+                  const active = m.rating === val;
+                  return `<button type="button" data-rate-val="${val}" class="rate-btn h-10 rounded-xl border border-[var(--border)] text-sm font-medium tabular-nums cursor-pointer ${active ? 'active' : 'surface-elevated'}">${val}</button>`;
+                }).join('')}
+              </div>
+              ${m.rating ? `
+                <div class="flex justify-end">
+                  <button type="button" id="detailClearRateBtn" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Сбросить оценку</button>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Личная заметка -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="detailNoteInput" class="text-xs font-medium text-[var(--muted-foreground)]">Личная заметка / впечатления</label>
+                <span id="noteSavedHint" class="text-xs text-[var(--success)] opacity-0 transition-opacity">Сохранено</span>
+              </div>
+              <textarea id="detailNoteInput" rows="3" placeholder="Напишите пару слов о фильме, чтобы не забыть свои впечатления…" class="field-input w-full px-3.5 py-2.5 rounded-xl text-sm resize-none">${esc(m.note || '')}</textarea>
+            </div>
+
+            <!-- Нижняя панель -->
+            <div class="flex items-center justify-between gap-3 pt-3 border-t border-[var(--border)]">
+              <button type="button" id="detailDeleteBtn" class="h-9 px-3 rounded-xl text-xs font-medium cursor-pointer transition-colors ${
+                deleteConfirmId === m.id ? 'bg-[var(--error)] text-white' : 'text-[var(--muted-foreground)] hover:text-[var(--error)] surface-tint-hover'
+              }">
+                ${deleteConfirmId === m.id ? 'Нажмите ещё раз для удаления' : 'Удалить фильм'}
+              </button>
+              <button type="button" id="detailDoneBtn" class="btn-primary h-9 px-5 rounded-xl text-sm font-medium cursor-pointer">
+                Готово
+              </button>
+            </div>
+          </div>
+        `;
+
+        container.querySelector('#detailCloseBtn').addEventListener('click', closeDetailModal);
+        container.querySelector('#detailDoneBtn').addEventListener('click', closeDetailModal);
+        container.querySelector('#detailFavBtn').addEventListener('click', () => {
+          toggleFavorite(m.id);
+          renderDetailModal();
+        });
+        container.querySelector('#detailEditBtn').addEventListener('click', () => {
+          const toEdit = m;
+          closeDetailModal();
+          openFormModal(toEdit);
+        });
+
+        container.querySelectorAll('[data-detail-status]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            m.status = btn.dataset.detailStatus;
+            if (m.status === 'watched' && !m.watchedDate) {
+              m.watchedDate = new Date().toISOString().slice(0, 10);
+            }
+            saveMovies();
+            render();
+            renderDetailModal();
+            showToast(`Статус: ${STATUS_LABELS[m.status]}`);
+          });
+        });
+
+        const caption = container.querySelector('#detailRatingCaption');
+        const rateBtns = container.querySelectorAll('[data-rate-val]');
+        rateBtns.forEach(btn => {
+          const val = Number(btn.dataset.rateVal);
+          btn.addEventListener('mouseenter', () => {
+            caption.textContent = `${val}/10 — ${RATING_WORDS[val]}`;
+            caption.style.color = '#f59e0b';
+            rateBtns.forEach(b => {
+              const bv = Number(b.dataset.rateVal);
+              b.classList.toggle('preview', bv <= val && m.rating !== bv);
+            });
+          });
+          btn.addEventListener('mouseleave', () => {
+            const cur = m.rating || 0;
+            caption.textContent = cur ? `${cur}/10 — ${RATING_WORDS[cur]}` : 'Нажмите на число, чтобы оценить';
+            caption.style.color = cur ? '#f59e0b' : '';
+            rateBtns.forEach(b => b.classList.remove('preview'));
+          });
+          btn.addEventListener('click', () => {
+            m.rating = val;
+            if (m.status !== 'watched') {
+              m.status = 'watched';
+              if (!m.watchedDate) m.watchedDate = new Date().toISOString().slice(0, 10);
+            }
+            saveMovies();
+            render();
+            renderDetailModal();
+            showToast(`Оценка ${val}/10 сохранена`, 'success');
+          });
+        });
+
+        const clearRate = container.querySelector('#detailClearRateBtn');
+        if (clearRate) {
+          clearRate.addEventListener('click', () => {
+            m.rating = null;
+            saveMovies();
+            render();
+            renderDetailModal();
+            showToast('Оценка сброшена');
+          });
+        }
+
+        // Автосохранение заметки
+        let noteTimer = null;
+        const noteInput = container.querySelector('#detailNoteInput');
+        const hint = container.querySelector('#noteSavedHint');
+        noteInput.addEventListener('input', () => {
+          m.note = noteInput.value;
+          clearTimeout(noteTimer);
+          noteTimer = setTimeout(() => {
+            saveMovies();
+            hint.style.opacity = '1';
+            setTimeout(() => { hint.style.opacity = '0'; }, 1200);
+          }, 300);
+        });
+
+        container.querySelector('#detailDeleteBtn').addEventListener('click', () => {
+          if (deleteConfirmId !== m.id) {
+            deleteConfirmId = m.id;
+            renderDetailModal();
+            return;
+          }
+          const title = m.title;
+          movies = movies.filter(x => x.id !== m.id);
+          saveMovies();
+          closeDetailModal();
+          render();
+          showToast(`Удалён фильм «${title}»`);
+        });
+      }
+
+      // Быстрая оценка
+      function openQuickRateModal(id) {
+        const m = movies.find(x => x.id === id);
+        if (!m) return;
+        quickRateMovieId = id;
+        quickRateDraft = m.rating;
+        quickRateHover = 0;
+        document.getElementById('quickRateTitle').textContent = m.title;
+        renderQuickRateControls();
+        document.getElementById('quickRateModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeQuickRateModal() {
+        document.getElementById('quickRateModal').classList.add('hidden');
+        quickRateMovieId = null;
+        document.body.style.overflow = '';
+      }
+
+      function renderQuickRateControls() {
+        const display = quickRateHover || quickRateDraft || 0;
+        document.getElementById('quickRateScoreBig').textContent = display ? `${display}/10` : '—';
+        document.getElementById('quickRateVerdict').textContent = display ? RATING_WORDS[display] : 'Выберите цифру от 1 до 10';
+
+        const grid = document.getElementById('quickRateButtons');
+        grid.innerHTML = Array.from({ length: 10 }, (_, i) => {
+          const val = i + 1;
+          const active = quickRateDraft === val;
+          return `<button type="button" data-qr="${val}" class="rate-btn h-10 rounded-xl border border-[var(--border)] text-sm font-medium tabular-nums cursor-pointer ${active ? 'active' : 'surface-elevated'}">${val}</button>`;
+        }).join('');
+
+        grid.querySelectorAll('[data-qr]').forEach(btn => {
+          const val = Number(btn.dataset.qr);
+          btn.addEventListener('mouseenter', () => {
+            quickRateHover = val;
+            document.getElementById('quickRateScoreBig').textContent = `${val}/10`;
+            document.getElementById('quickRateVerdict').textContent = RATING_WORDS[val];
+          });
+          btn.addEventListener('mouseleave', () => {
+            quickRateHover = 0;
+            const cur = quickRateDraft || 0;
+            document.getElementById('quickRateScoreBig').textContent = cur ? `${cur}/10` : '—';
+            document.getElementById('quickRateVerdict').textContent = cur ? RATING_WORDS[cur] : 'Выберите цифру от 1 до 10';
+          });
+          btn.addEventListener('click', () => {
+            const m = movies.find(x => x.id === quickRateMovieId);
+            if (!m) return;
+            quickRateDraft = val;
+            m.rating = val;
+            if (m.status !== 'watched') {
+              m.status = 'watched';
+              if (!m.watchedDate) m.watchedDate = new Date().toISOString().slice(0, 10);
+            }
+            saveMovies();
+            render();
+            renderQuickRateControls();
+            showToast(`«${m.title}» — ${val}/10`, 'success');
+            setTimeout(() => {
+              if (quickRateMovieId === m.id) closeQuickRateModal();
+            }, 320);
+          });
+        });
+      }
+
+      // Модальное окно добавления / редактирования
+      function openFormModal(movie = null) {
+        const isEdit = Boolean(movie);
+        document.getElementById('formModalTitle').textContent = isEdit ? 'Редактировать фильм' : 'Добавить фильм';
+        document.getElementById('saveFormBtn').textContent = isEdit ? 'Сохранить изменения' : 'Добавить на полку';
+        document.getElementById('editId').value = isEdit ? movie.id : '';
+        document.getElementById('quickSuggestionsWrap').classList.toggle('hidden', isEdit);
+
+        document.getElementById('fieldTitle').value = isEdit ? (movie.title || '') : '';
+        document.getElementById('fieldOrigTitle').value = isEdit ? (movie.originalTitle || '') : '';
+        document.getElementById('fieldYear').value = isEdit ? (movie.year || '') : '';
+        document.getElementById('fieldDuration').value = isEdit ? (movie.duration || '') : '';
+        document.getElementById('fieldGenre').value = isEdit ? (movie.genre || 'Драма') : 'Драма';
+        document.getElementById('fieldDirector').value = isEdit ? (movie.director || '') : '';
+        document.getElementById('fieldNote').value = isEdit ? (movie.note || '') : '';
+
+        const existingPoster = isEdit ? (movie.posterUrl || '') : '';
+        if (existingPoster.startsWith('data:')) {
+          formUploadedPoster = existingPoster;
+          document.getElementById('fieldPosterUrl').value = '';
+        } else {
+          formUploadedPoster = '';
+          document.getElementById('fieldPosterUrl').value = existingPoster;
+        }
+
+        formStatus = isEdit ? movie.status : (activeTab === 'watched' ? 'watched' : activeTab === 'watching' ? 'watching' : 'planned');
+        formRating = isEdit ? movie.rating : null;
+        formPalette = isEdit ? (movie.palette || 'amber') : 'amber';
+
+        renderFormState(movie?.artId || '');
+        document.getElementById('formModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => document.getElementById('fieldTitle').focus(), 60);
+      }
+
+      function closeFormModal() {
+        document.getElementById('formModal').classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+
+      function renderFormState(existingArtId = '') {
+        // Статус кнопки
+        document.querySelectorAll('.form-status-btn').forEach(btn => {
+          const active = btn.dataset.status === formStatus;
+          btn.className = `form-status-btn h-9 rounded-xl text-xs sm:text-sm font-medium cursor-pointer transition-colors border ${
+            active ? 'primary-soft font-semibold' : 'border-[var(--border)] text-[var(--muted-foreground)] surface-tint-hover'
+          }`;
+        });
+
+        // Быстрая оценка
+        const ratingWrap = document.getElementById('formRatingWrap');
+        ratingWrap.classList.toggle('hidden', formStatus !== 'watched');
+        document.getElementById('formRatingLabel').textContent = formRating ? `${formRating}/10 — ${RATING_WORDS[formRating]}` : 'Не выбрана';
+        const rBtns = document.getElementById('formRatingButtons');
+        rBtns.innerHTML = Array.from({ length: 10 }, (_, i) => {
+          const v = i + 1;
+          return `<button type="button" data-fr="${v}" class="rate-btn h-8 rounded-lg border border-[var(--border)] text-xs font-medium tabular-nums cursor-pointer ${formRating === v ? 'active' : 'surface-elevated'}">${v}</button>`;
+        }).join('');
+        rBtns.querySelectorAll('[data-fr]').forEach(b => {
+          b.addEventListener('click', () => {
+            const v = Number(b.dataset.fr);
+            formRating = formRating === v ? null : v;
+            renderFormState(existingArtId);
+          });
+        });
+
+        // Палитры постера
+        const palWrap = document.getElementById('palettePicker');
+        palWrap.innerHTML = Object.entries(POSTER_PALETTES).map(([key, p]) => {
+          const active = formPalette === key;
+          return `<button type="button" data-pal="${key}" title="${esc(p.name)}" class="h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-xs cursor-pointer border transition-colors ${
+            active ? 'primary-soft font-medium' : 'border-[var(--border)] text-[var(--muted-foreground)] surface-tint-hover'
+          }">
+            <span class="w-3.5 h-3.5 rounded-full shrink-0 border border-white/20" style="background: linear-gradient(135deg, ${p.bg2}, ${p.accent});"></span>
+            <span class="hidden sm:inline">${esc(p.name.split(' ')[0])}</span>
+          </button>`;
+        }).join('');
+        palWrap.querySelectorAll('[data-pal]').forEach(b => {
+          b.addEventListener('click', () => {
+            formPalette = b.dataset.pal;
+            renderFormState(existingArtId);
+          });
+        });
+
+        // Превью постера
+        const urlVal = document.getElementById('fieldPosterUrl').value.trim();
+        const previewPoster = formUploadedPoster || urlVal;
+        const mockMovie = {
+          id: 'form-preview',
+          title: document.getElementById('fieldTitle').value || 'Фильм',
+          year: document.getElementById('fieldYear').value,
+          genre: document.getElementById('fieldGenre').value,
+          palette: formPalette,
+          artId: existingArtId,
+          posterUrl: previewPoster
+        };
+        document.getElementById('formPosterPreview').innerHTML = renderPosterMarkup(mockMovie);
+        document.getElementById('clearCustomPosterBtn').classList.toggle('hidden', !formUploadedPoster && !urlVal);
+      }
+
+      // Быстрые действия
+      function toggleFavorite(id) {
+        const m = movies.find(x => x.id === id);
+        if (!m) return;
+        m.favorite = !m.favorite;
+        saveMovies();
+        render();
+        showToast(m.favorite ? `«${m.title}» добавлен в избранное` : `Убрано из избранного`);
+      }
+
+      function markWatched(id) {
+        const m = movies.find(x => x.id === id);
+        if (!m) return;
+        m.status = 'watched';
+        if (!m.watchedDate) m.watchedDate = new Date().toISOString().slice(0, 10);
+        saveMovies();
+        render();
+        openQuickRateModal(id);
+      }
+
+      function resetFilters() {
+        searchQuery = '';
+        activeGenre = 'all';
+        document.getElementById('searchInput').value = '';
+        document.getElementById('clearSearchBtn').classList.add('hidden');
+        render();
+      }
+
+      // Экспорт / Импорт JSON
+      function exportCollection() {
+        const blob = new Blob([JSON.stringify(movies, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `kinopolka-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Резервная копия сохранена', 'success');
+      }
+
+      function handleImportFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!Array.isArray(parsed)) throw new Error('bad');
+            const valid = parsed.filter(item => item && typeof item.title === 'string').map(item => ({
+              id: item.id || ('m-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7)),
+              title: item.title,
+              originalTitle: item.originalTitle || '',
+              year: item.year ? Number(item.year) : '',
+              duration: item.duration ? Number(item.duration) : '',
+              genre: item.genre || 'Драма',
+              director: item.director || '',
+              status: ['planned', 'watching', 'watched'].includes(item.status) ? item.status : 'planned',
+              rating: (typeof item.rating === 'number' && item.rating >= 1 && item.rating <= 10) ? Math.round(item.rating) : null,
+              favorite: Boolean(item.favorite),
+              note: item.note || '',
+              watchedDate: item.watchedDate || '',
+              palette: POSTER_PALETTES[item.palette] ? item.palette : 'amber',
+              artId: item.artId || '',
+              posterUrl: item.posterUrl || '',
+              createdAt: Number(item.createdAt) || Date.now()
+            }));
+            movies = valid;
+            saveMovies();
+            render();
+            showToast(`Загружено: ${pluralFilms(valid.length)}`, 'success');
+          } catch {
+            showToast('Не удалось прочитать файл — нужен JSON от Кинополки', 'error');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // Инициализация статических списков и обработчиков
+      function init() {
+        // Жанры в форме
+        const genreSelect = document.getElementById('fieldGenre');
+        genreSelect.innerHTML = GENRES.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
+
+        // Быстрые идеи фильмов
+        const quickEl = document.getElementById('quickSuggestions');
+        quickEl.innerHTML = QUICK_IDEAS.map((idea, idx) => `
+          <button type="button" data-idea="${idx}" class="px-2.5 py-1 rounded-full text-xs surface-tint surface-tint-hover border border-[var(--border)] cursor-pointer">
+            + ${esc(idea.title)}
+          </button>
+        `).join('');
+        quickEl.querySelectorAll('[data-idea]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idea = QUICK_IDEAS[Number(btn.dataset.idea)];
+            document.getElementById('fieldTitle').value = idea.title;
+            document.getElementById('fieldOrigTitle').value = idea.originalTitle;
+            document.getElementById('fieldYear').value = idea.year;
+            document.getElementById('fieldDuration').value = idea.duration;
+            document.getElementById('fieldGenre').value = idea.genre;
+            document.getElementById('fieldDirector').value = idea.director;
+            formPalette = idea.palette;
+            renderFormState();
+          });
+        });
+
+        // Вкладки навигации
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeTab = btn.dataset.tab;
+            render();
+          });
+        });
+
+        // Кнопка добавления
+        document.getElementById('addMovieBtn').addEventListener('click', () => openFormModal());
+
+        // Мобильный переключатель фильтров
+        document.getElementById('mobileFilterToggle').addEventListener('click', (e) => {
+          const sec = document.getElementById('controlsSection');
+          const opened = sec.classList.contains('hidden');
+          sec.classList.toggle('hidden', !opened);
+          e.currentTarget.setAttribute('aria-expanded', String(opened));
+          if (opened) document.getElementById('searchInput').focus();
+        });
+
+        // Поиск
+        const searchInput = document.getElementById('searchInput');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+        searchInput.addEventListener('input', () => {
+          searchQuery = searchInput.value;
+          clearSearchBtn.classList.toggle('hidden', !searchQuery);
+          clearSearchBtn.classList.toggle('inline-flex', Boolean(searchQuery));
+          render();
+        });
+        clearSearchBtn.addEventListener('click', () => {
+          searchQuery = '';
+          searchInput.value = '';
+          clearSearchBtn.classList.add('hidden');
+          clearSearchBtn.classList.remove('inline-flex');
+          render();
+          searchInput.focus();
+        });
+
+        // Сортировка и переключение вида
+        document.getElementById('sortSelect').addEventListener('change', (e) => {
+          sortBy = e.target.value;
+          render();
+        });
+        document.getElementById('viewGridBtn').addEventListener('click', () => {
+          viewMode = 'grid';
+          try { localStorage.setItem(VIEW_KEY, 'grid'); } catch {}
+          render();
+        });
+        document.getElementById('viewListBtn').addEventListener('click', () => {
+          viewMode = 'list';
+          try { localStorage.setItem(VIEW_KEY, 'list'); } catch {}
+          render();
+        });
+
+        // Сброс фильтров
+        document.getElementById('resetFiltersBtn').addEventListener('click', resetFilters);
+
+        // Делегирование кликов по жанрам
+        document.getElementById('genreChips').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-genre]');
+          if (!btn) return;
+          activeGenre = btn.dataset.genre;
+          render();
+        });
+
+        // Делегирование кликов по карточкам/списку/статистике
+        document.addEventListener('click', (e) => {
+          const favBtn = e.target.closest('[data-fav]');
+          if (favBtn) { e.stopPropagation(); toggleFavorite(favBtn.dataset.fav); return; }
+
+          const qrBtn = e.target.closest('[data-quick-rate]');
+          if (qrBtn) { e.stopPropagation(); openQuickRateModal(qrBtn.dataset.quickRate); return; }
+
+          const mwBtn = e.target.closest('[data-mark-watched]');
+          if (mwBtn) { e.stopPropagation(); markWatched(mwBtn.dataset.markWatched); return; }
+
+          const openEl = e.target.closest('[data-open]');
+          if (openEl) { openDetailModal(openEl.dataset.open); return; }
+        });
+
+        // Форма добавления / редактирования
+        document.getElementById('closeFormBtn').addEventListener('click', closeFormModal);
+        document.getElementById('cancelFormBtn').addEventListener('click', closeFormModal);
+
+        document.querySelectorAll('.form-status-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            formStatus = btn.dataset.status;
+            const existing = movies.find(x => x.id === document.getElementById('editId').value);
+            renderFormState(existing?.artId || '');
+          });
+        });
+
+        ['fieldTitle', 'fieldYear', 'fieldGenre', 'fieldPosterUrl'].forEach(fid => {
+          document.getElementById(fid).addEventListener('input', () => {
+            const existing = movies.find(x => x.id === document.getElementById('editId').value);
+            renderFormState(existing?.artId || '');
+          });
+        });
+
+        document.getElementById('posterFileInput').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            formUploadedPoster = String(reader.result);
+            document.getElementById('fieldPosterUrl').value = '';
+            const existing = movies.find(x => x.id === document.getElementById('editId').value);
+            renderFormState(existing?.artId || '');
+          };
+          reader.readAsDataURL(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('clearCustomPosterBtn').addEventListener('click', () => {
+          formUploadedPoster = '';
+          document.getElementById('fieldPosterUrl').value = '';
+          const existing = movies.find(x => x.id === document.getElementById('editId').value);
+          renderFormState(existing?.artId || '');
+        });
+
+        document.getElementById('movieForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = document.getElementById('fieldTitle').value.trim();
+          if (!title) return;
+
+          const editId = document.getElementById('editId').value;
+          const posterUrl = formUploadedPoster || document.getElementById('fieldPosterUrl').value.trim();
+          const payload = {
+            title,
+            originalTitle: document.getElementById('fieldOrigTitle').value.trim(),
+            year: document.getElementById('fieldYear').value ? Number(document.getElementById('fieldYear').value) : '',
+            duration: document.getElementById('fieldDuration').value ? Number(document.getElementById('fieldDuration').value) : '',
+            genre: document.getElementById('fieldGenre').value,
+            director: document.getElementById('fieldDirector').value.trim(),
+            status: formStatus,
+            rating: formStatus === 'watched' ? formRating : null,
+            note: document.getElementById('fieldNote').value.trim(),
+            palette: formPalette,
+            posterUrl
+          };
+
+          if (editId) {
+            const idx = movies.findIndex(x => x.id === editId);
+            if (idx !== -1) {
+              const prev = movies[idx];
+              movies[idx] = {
+                ...prev,
+                ...payload,
+                watchedDate: payload.status === 'watched' ? (prev.watchedDate || new Date().toISOString().slice(0, 10)) : ''
+              };
+              showToast(`Сохранены изменения: «${title}»`, 'success');
+            }
+          } else {
+            movies.unshift({
+              id: 'm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              ...payload,
+              favorite: false,
+              artId: '',
+              watchedDate: payload.status === 'watched' ? new Date().toISOString().slice(0, 10) : '',
+              createdAt: Date.now()
+            });
+            showToast(`Добавлен фильм «${title}»`, 'success');
+          }
+
+          saveMovies();
+          closeFormModal();
+          render();
+        });
+
+        // Быстрая оценка модалка
+        document.getElementById('closeQuickRateBtn').addEventListener('click', closeQuickRateModal);
+        document.getElementById('doneQuickRateBtn').addEventListener('click', closeQuickRateModal);
+        document.getElementById('clearQuickRateBtn').addEventListener('click', () => {
+          const m = movies.find(x => x.id === quickRateMovieId);
+          if (!m) return;
+          m.rating = null;
+          quickRateDraft = null;
+          saveMovies();
+          render();
+          renderQuickRateControls();
+          showToast('Оценка сброшена');
+        });
+
+        // Импорт JSON
+        document.getElementById('importJsonInput').addEventListener('change', (e) => {
+          handleImportFile(e.target.files?.[0]);
+          e.target.value = '';
+        });
+
+        // Закрытие модалок по клику на фон и клавише Escape
+        ['detailModal', 'formModal', 'quickRateModal'].forEach(mid => {
+          document.getElementById(mid).addEventListener('click', (e) => {
+            if (e.target.id === mid) {
+              if (mid === 'detailModal') closeDetailModal();
+              if (mid === 'formModal') closeFormModal();
+              if (mid === 'quickRateModal') closeQuickRateModal();
+            }
+          });
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (!document.getElementById('quickRateModal').classList.contains('hidden')) closeQuickRateModal();
+            else if (!document.getElementById('formModal').classList.contains('hidden')) closeFormModal();
+            else if (!document.getElementById('detailModal').classList.contains('hidden')) closeDetailModal();
+          }
+        });
+
+        render();
+      }
+
+      init();
+    })();
+  </script>
+
+  <script>
+    (() => {
+      const THEME_KEY = 'kinopolka_theme_v1';
+      const sun = document.getElementById('themeIconSun');
+      const moon = document.getElementById('themeIconMoon');
+      const toggleBtn = document.getElementById('themeToggleBtn');
+
+      function currentTheme() {
+        const attr = document.documentElement.getAttribute('data-theme');
+        if (attr === 'light' || attr === 'dark') return attr;
+        return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+
+      function syncThemeIcon() {
+        const isDark = currentTheme() === 'dark';
+        sun.classList.toggle('hidden', !isDark);
+        moon.classList.toggle('hidden', isDark);
+      }
+
+      if (toggleBtn) {
+        syncThemeIcon();
+        toggleBtn.addEventListener('click', () => {
+          const next = currentTheme() === 'dark' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          try { localStorage.setItem(THEME_KEY, next); } catch {}
+          syncThemeIcon();
+        });
+      }
+
+      // Кнопка быстрой установки PWA (Android / Chrome / Edge)
+      let deferredPrompt = null;
+      const installBtn = document.getElementById('installPwaBtn');
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (installBtn) {
+          installBtn.classList.remove('hidden');
+          installBtn.classList.add('inline-flex');
+        }
+      });
+      if (installBtn) {
+        installBtn.addEventListener('click', async () => {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          installBtn.classList.add('hidden');
+          installBtn.classList.remove('inline-flex');
+        });
+      }
+      window.addEventListener('appinstalled', () => {
+        if (installBtn) {
+          installBtn.classList.add('hidden');
+          installBtn.classList.remove('inline-flex');
+        }
+      });
+
+      // Регистрация Service Worker для работы без интернета
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

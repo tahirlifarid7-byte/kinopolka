@@ -1,0 +1,34 @@
+{
+  "name": "Кинополка — фильмы и оценки",
+  "short_name": "Кинополка",
+  "description": "Личная коллекция фильмов к просмотру с оценками от 1 до 10, заметками и статистикой.",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#11100e",
+  "theme_color": "#11100e",
+  "categories": ["entertainment", "lifestyle"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
